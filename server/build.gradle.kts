@@ -46,6 +46,12 @@ subprojects {
         }
     }
 
+    configurations.matching { it.name.startsWith("ktlint") }.configureEach {
+        resolutionStrategy.eachDependency {
+            if (requested.group == "org.jetbrains.kotlin") useVersion("2.1.0")
+        }
+    }
+
     dependencies {
         "testImplementation"(kotlin("test"))
         "testImplementation"("org.junit.jupiter:junit-jupiter-api")
