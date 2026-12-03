@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # --- Этап сборки: компилируем fat-jar внутри образа, чтобы сборка была воспроизводимой ---
-FROM eclipse-temurin:21-jdk-alpine AS build
+FROM bellsoft/liberica-openjdk-debian:21-slim AS build
 WORKDIR /workspace
 
 # Сначала только файлы сборки — слой с зависимостями переиспользуется между сборками
@@ -17,8 +17,9 @@ COPY bootstrap bootstrap
 RUN --mount=type=cache,target=/root/.gradle ./gradlew --no-daemon :bootstrap:bootJar -x test
 
 # --- Этап запуска: только JRE и собранный jar ---
-FROM eclipse-temurin:21-jre-alpine
-RUN addgroup -S soroban && adduser -S soroban -G soroban
+FROM bellsoft/liberica-openjre-debian:21-slim
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates && rm -rf /var/lib/apt/lists/*
+RUN groupadd --system soroban && useradd --system --gid soroban soroban
 WORKDIR /app
 COPY --from=build /workspace/bootstrap/build/libs/soroban-quest-server.jar app.jar
 USER soroban

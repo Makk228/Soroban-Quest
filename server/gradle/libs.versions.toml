@@ -1,14 +1,14 @@
 # Централизованный каталог версий: все зависимости и плагины объявляются здесь,
 # модули ссылаются на них по алиасам (libs.*). Обновление версии — в одном месте.
 [versions]
-ktlintPlugin = "13.1.0"
-kotlin = "2.2.21"
+ktlintPlugin = "14.1.0"
+kotlin = "2.5.0"
 springBoot = "3.5.16"
 springDependencyManagement = "1.1.7"
-springdoc = "2.8.17"
-jjwt = "0.12.7"
-mockk = "1.14.11"
-kotlinLogging = "7.0.3"
+springdoc = "2.10.1"
+jjwt = "0.13.0"
+mockk = "1.14.13"
+kotlinLogging = "8.0.7"
 
 [libraries]
 # --- Spring Boot starters (версии подтягиваются из BOM Spring Boot) ---

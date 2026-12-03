@@ -59,7 +59,7 @@ Jakarta Validation удалена: проверки выполняются об�
 (пагинация, период рейтинга, количество дней). Конфигурация окружения задаётся
 в `application.yml`, а не дублируется в конструкторах.
 
-Docker использует многоступенчатую сборку и минимальный runtime `21-jre-alpine`
+Docker использует многоступенчатую сборку и минимальный runtime `bellsoft/liberica-openjre-debian:21-slim`
 без JDK и Gradle. BuildKit кеширует зависимости между сборками.
 
 ## Миграции после рефакторинга
@@ -79,3 +79,5 @@ UNIQUE-ограничения создаются вместе с новыми п
 
 Настройки конкурентных индексов сверены с
 [документацией Flyway](https://documentation.red-gate.com/flyway/reference/configuration/flyway-namespace/flyway-postgresql-namespace/flyway-postgresql-transactional-lock-setting).
+
+Зависимости сверены с Maven Central 03.12.2026. Kotlin 2.5.0, springdoc 2.10.1, JJWT 0.13.0, MockK 1.14.13, kotlin-logging 8.0.7, ktlint Gradle 14.1.0. Spring Boot оставлен на последнем опубликованном в Maven Central патче совместимой ветки 3.5 (3.5.16); переход на Boot 4/Jackson 3 — отдельная несовместимая миграция. Каталог версий: `gradle/libs.versions.toml`.
