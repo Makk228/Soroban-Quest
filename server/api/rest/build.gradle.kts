@@ -3,6 +3,7 @@
 // к публичным контрактам (AuthenticationService, TrainingService, ...).
 // Чтобы добавить gRPC или GraphQL, достаточно написать второй такой модуль.
 dependencies {
+    implementation(libs.coroutines.core)
     implementation(project(":shared"))
     implementation(project(":modules:identity"))
     implementation(project(":modules:training"))

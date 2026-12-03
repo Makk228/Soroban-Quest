@@ -10,6 +10,7 @@ group = "com.sorobanquest"
 version = "0.1.0"
 
 val kotlinVersion = libs.versions.kotlin.get()
+val coroutinesVersion = libs.versions.coroutines.get()
 
 /*
  * Общие соглашения для всех модулей:
@@ -28,6 +29,12 @@ subprojects {
     group = rootProject.group
     version = rootProject.version
 
+    extra["kotlin.version"] = kotlinVersion
+    extra["kotlin-coroutines.version"] = coroutinesVersion
+    configurations.configureEach {
+        resolutionStrategy.force("org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:$coroutinesVersion")
+    }
+
     repositories { mavenCentral() }
 
     the<io.spring.gradle.dependencymanagement.dsl.DependencyManagementExtension>().imports {
@@ -36,6 +43,7 @@ subprojects {
         // и внутренние артефакты Kotlin-плагина.
         mavenBom(org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES) {
             bomProperty("kotlin.version", kotlinVersion)
+            bomProperty("kotlin-coroutines.version", coroutinesVersion)
         }
     }
 
@@ -43,6 +51,12 @@ subprojects {
         jvmToolchain(21)
         compilerOptions {
             freeCompilerArgs.addAll("-Xjsr305=strict")
+        }
+    }
+
+    configurations.matching { it.name.startsWith("ktlint") }.configureEach {
+        resolutionStrategy.eachDependency {
+            if (requested.group == "org.jetbrains.kotlin") useVersion("2.1.0")
         }
     }
 

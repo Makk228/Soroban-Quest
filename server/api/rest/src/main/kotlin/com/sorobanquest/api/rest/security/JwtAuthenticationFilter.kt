@@ -45,6 +45,19 @@ class JwtAuthenticationFilter(
                     listOf(SimpleGrantedAuthority("ROLE_USER")),
                 )
             SecurityContextHolder.getContext().authentication = authentication
+        } catch (e: com.sorobanquest.shared.error.DependencyUnavailableException) {
+            SecurityContextHolder.clearContext()
+            response.status = 503
+            response.contentType = MediaType.APPLICATION_PROBLEM_JSON_VALUE
+            objectMapper.writeValue(
+                response.outputStream,
+                mapOf(
+                    "status" to 503,
+                    "code" to "DEPENDENCY_UNAVAILABLE",
+                    "detail" to "Сервис авторизации временно недоступен",
+                ),
+            )
+            return
         } catch (e: AppException) {
             SecurityContextHolder.clearContext()
             writeProblem(request, response, e.message ?: "Недействительный токен доступа")

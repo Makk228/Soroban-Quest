@@ -37,6 +37,13 @@ data class DrillDescriptor(
 )
 
 /** Условие задания, передаваемое клиенту. Правильный ответ наружу не выдаётся. */
+@com.fasterxml.jackson.annotation.JsonTypeInfo(use = com.fasterxml.jackson.annotation.JsonTypeInfo.Id.NAME, property = "type")
+@com.fasterxml.jackson.annotation.JsonSubTypes(
+    com.fasterxml.jackson.annotation.JsonSubTypes
+        .Type(value = TaskPromptView.Sequence::class, name = "SEQUENCE"),
+    com.fasterxml.jackson.annotation.JsonSubTypes
+        .Type(value = TaskPromptView.Binary::class, name = "BINARY"),
+)
 sealed interface TaskPromptView {
     /** Последовательность чисел, которые нужно сложить. */
     data class Sequence(

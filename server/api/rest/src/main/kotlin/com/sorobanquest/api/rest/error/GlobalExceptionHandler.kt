@@ -90,6 +90,13 @@ class GlobalExceptionHandler {
         return problem(status, status.name, status.reasonPhrase, request)
     }
 
+    @ExceptionHandler(com.sorobanquest.shared.error.DependencyUnavailableException::class)
+    fun handleDependency(
+        exception: Exception,
+        request: HttpServletRequest,
+    ): ProblemDetail =
+        problem(HttpStatus.SERVICE_UNAVAILABLE, "DEPENDENCY_UNAVAILABLE", "Сервис временно недоступен. Повторите запрос позже.", request)
+
     @ExceptionHandler(Exception::class)
     fun handleUnexpected(
         exception: Exception,

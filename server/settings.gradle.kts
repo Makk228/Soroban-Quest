@@ -1,6 +1,6 @@
 rootProject.name = "soroban-quest-server"
 
-// Модульный монолит: каждый бизнес-модуль — отдельный Gradle-проект.
+// Бизнес-модули и независимо запускаемые сервисы — отдельные Gradle-проекты.
 // Границы модулей проверяются компилятором: всё, что помечено `internal`,
 // физически недоступно из других модулей.
 include(
@@ -18,3 +18,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
+
+include(":platform", ":services:gateway", ":services:identity", ":services:training", ":services:progression", ":services:leaderboard")
