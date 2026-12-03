@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # --- Этап сборки: компилируем fat-jar внутри образа, чтобы сборка была воспроизводимой ---
-FROM bellsoft/liberica-openjdk-debian:21-slim AS build
+FROM eclipse-temurin:21-jdk-jammy AS build
 WORKDIR /workspace
 
 # Сначала только файлы сборки — слой с зависимостями переиспользуется между сборками
@@ -17,8 +17,12 @@ COPY bootstrap bootstrap
 RUN --mount=type=cache,target=/root/.gradle ./gradlew --no-daemon :bootstrap:bootJar -x test
 
 # --- Этап запуска: только JRE и собранный jar ---
-FROM bellsoft/liberica-openjre-debian:21-slim
-RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates && rm -rf /var/lib/apt/lists/*
+RUN jlink --add-modules java.se,jdk.unsupported,jdk.crypto.ec,jdk.management,jdk.naming.dns,jdk.security.auth,jdk.net --strip-debug --no-header-files --no-man-pages --output /opt/runtime
+FROM debian:bookworm-slim
+COPY --from=build /opt/runtime /opt/java
+ENV JAVA_HOME=/opt/java
+ENV PATH="/opt/java/bin:${PATH}"
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates libstdc++6 zlib1g && rm -rf /var/lib/apt/lists/*
 RUN groupadd --system soroban && useradd --system --gid soroban soroban
 WORKDIR /app
 COPY --from=build /workspace/bootstrap/build/libs/soroban-quest-server.jar app.jar
