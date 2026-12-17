@@ -27,7 +27,7 @@ internal class SorobanApi {
         install(HttpTimeout) {
             requestTimeoutMillis = 12_000
             connectTimeoutMillis = 5_000
-            socketTimeoutMillis = 10_000
+            socketTimeoutMillis = 15_000
         }
     }
     var baseUrl = ""

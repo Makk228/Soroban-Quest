@@ -8,6 +8,7 @@ out/
 # Секреты и локальное окружение
 .env
 *.local
+client/local.properties
 
 # IDE
 .idea/
@@ -15,6 +16,8 @@ out/
 *.ipr
 *.iws
 .vscode/
+**/xcuserdata/
+**/DerivedData/
 
 # ОС
 .DS_Store
@@ -25,6 +28,3 @@ Thumbs.db
 
 # Kotlin compiler local cache
 .kotlin/
-client/local.properties
-**/xcuserdata/
-**/DerivedData/

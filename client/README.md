@@ -9,7 +9,7 @@
 
 ```bash
 cd server
-cp .env.example .env
+test -f .env || cp .env.example .env
 # В .env задайте собственный SOROBAN_JWT_SECRET, минимум 32 байта.
 docker compose up --build -d
 curl -fsS http://localhost:8080/actuator/health
