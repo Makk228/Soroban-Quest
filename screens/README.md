@@ -1,5 +1,7 @@
 # Скриншоты Soroban Quest
 
+## Android
+
 Снимки сделаны на Pixel 7 с Android 17 и локальным backend Soroban Quest.
 
 - [Вход](android/01-sign-in.png), [регистрация](android/02-registration.png)
@@ -11,9 +13,16 @@
 - [Флеш-анзан](android/13-flash-intro.png), [показ числа](android/14-flash-sequence.png),
   [подтверждение прерывания](android/15-abandon-confirmation.png), [прерванная тренировка](android/16-abandoned.png)
 
-Android и iOS используют общий Compose UI. Для визуальной проверки iOS нужен
-полный Xcode с iOS Simulator. В этом окружении доступна компиляция Kotlin-кода
-под ARM64, а линковка приложения и запуск симулятора требуют Xcode.
+## iOS
+
+Снимки сделаны на iPhone 17 в iOS Simulator 26.4 с тем же локальным backend.
+
+- [Вход](ios/01-sign-in.png), [регистрация](ios/02-registration.png)
+- [Каталог](ios/03-catalogue.png), [настройка тренировки](ios/04-setup.png)
+- [Задание](ios/05-exercise.png), [таймаут с сохранённым ответом](ios/12-network-error.png)
+
+Android и iOS используют общий Compose UI. Полный набор снимков с итогами,
+историей, прогрессом и рейтингом для iOS ещё предстоит снять.
 
 Скриншот Android можно сохранить через Device Manager или командой
 `adb exec-out screencap -p`. Для iOS Simulator используйте

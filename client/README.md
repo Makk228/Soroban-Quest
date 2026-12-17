@@ -55,9 +55,10 @@ adb install -r androidApp/build/outputs/apk/debug/androidApp-debug.apk
 
 ## iOS
 
-1. Установите полный Xcode с iOS Simulator SDK и JDK 21. Для симулятора нужен
-   Mac с Apple Silicon. Выберите полный Xcode
-   как активный Developer Directory, например через Xcode → Settings → Locations.
+1. Установите полный Xcode, образ iOS Simulator и JDK 21. Для симулятора нужен
+   Mac с Apple Silicon. Проверенная конфигурация — Xcode 26.4.1 и iOS Simulator 26.4.
+   Выберите полный Xcode как активный Developer Directory через Xcode → Settings →
+   Locations. Альтернативно задайте `DEVELOPER_DIR` для команд в терминале.
 2. Откройте `client/iosApp/SorobanQuest.xcodeproj`. Выберите схему `SorobanQuest`,
    iPhone Simulator и нажмите Run. Xcode вызывает Gradle для сборки
    `SorobanMobile.framework`.
@@ -70,6 +71,14 @@ adb install -r androidApp/build/outputs/apk/debug/androidApp-debug.apk
 cd client
 xcodebuild -project iosApp/SorobanQuest.xcodeproj -scheme SorobanQuest \
   -configuration Debug -destination 'generic/platform=iOS Simulator' build
+```
+
+Если Xcode 26.4.1 пишет «iOS 26.4 is not installed», сначала проверьте
+`xcrun simctl list runtimes`. Если уже установлен runtime iOS 26.4
+с номером сборки `23E244`, его можно сопоставить с SDK Xcode 26.4.1:
+
+```bash
+xcrun simctl runtime match set iphoneos26.4 23E244 --sdkBuild 23E252
 ```
 
 ## Устройство клиента

@@ -133,7 +133,8 @@ internal fun PracticeScreen(model: QuestController) {
                         enabled = editable,
                     ) { Text("± Знак") }
                 }
-                Action(if (model.submitted != null) "Повторить отправку" else "Проверить ответ", enabled) {
+                val action = if (model.submitted != null && enabled) "Повторить отправку" else "Проверить ответ"
+                Action(action, enabled) {
                     checked = true
                     if (answerError == null) {
                         focus.clearFocus()
