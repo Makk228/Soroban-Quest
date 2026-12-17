@@ -25,3 +25,6 @@ Thumbs.db
 
 # Kotlin compiler local cache
 .kotlin/
+client/local.properties
+**/xcuserdata/
+**/DerivedData/
