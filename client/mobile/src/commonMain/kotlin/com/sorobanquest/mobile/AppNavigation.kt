@@ -4,11 +4,11 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,10 +56,12 @@ internal fun BackBar(model: QuestController) {
     val enabled = model.busy == null
     AdaptiveTopBar(
         iosLeadingItems = listOf(
-            UIKitUIBarButtonItem.title("Назад", enabled, model::back),
+            UIKitUIBarButtonItem.image(UIKitImage.SystemName("chevron.backward"), enabled, model::back),
         ),
         navigationIcon = {
-            TextButton(onClick = model::back, enabled = enabled) { Text("‹  Назад") }
+            IconButton(onClick = model::back, enabled = enabled) {
+                Icon(BackIcon, contentDescription = "Назад")
+            }
         },
     )
 }
@@ -71,10 +73,10 @@ internal fun TabBar(model: QuestController) {
     // UIKit selects immediately even while the previous tab's request is in flight.
     var pending by remember { mutableStateOf<Tab?>(null) }
     LaunchedEffect(model.busy, pending) {
-        if (model.busy == null) {
-            pending?.takeIf { it != model.tab }?.let(model::selectTab)
-            pending = null
-        }
+        val next = pending ?: return@LaunchedEffect
+        if (model.busy != null) return@LaunchedEffect
+        pending = null
+        model.selectTab(next)
     }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val width = maxWidth.value / LocalDensity.current.fontScale
@@ -82,7 +84,15 @@ internal fun TabBar(model: QuestController) {
             containerColor = colors.surface,
             iosItems = iosTabs,
             iosSelectedIndex = (pending ?: model.tab).ordinal,
-            iosOnItemSelected = { pending = Tab.entries[it] },
+            iosOnItemSelected = { index ->
+                val next = Tab.entries[index]
+                if (model.busy == null) {
+                    pending = null
+                    model.selectTab(next)
+                } else {
+                    pending = next
+                }
+            },
             iosConfiguration = UIKitTabBarConfiguration(selectedItemColor = colors.primary),
         ) {
             for (tab in Tab.entries) {
@@ -139,4 +149,5 @@ private val History = symbol("History", "M3 5V10H8M3.3 10A9 9 0 1 1 5 17.7M12 7V
 private val Progress = symbol("Progress", "M4 20V14M10 20V10M16 20V13M22 20V5M2 9L9 3L15 7L21 2")
 private val Trophy = symbol("Trophy", "M6 4H18V9C18 17 6 17 6 9ZM6 6H2C2 10 4 12 7 12M18 6H22C22 10 20 12 17 12M12 15V20M8 21H16")
 private val Person = symbol("Person", "M8 7A4 4 0 1 1 16 7A4 4 0 1 1 8 7ZM4 21V19C4 12 20 12 20 19V21Z")
+private val BackIcon = symbol("Back", "M20 12H4M12 4L4 12L12 20")
 internal val ForwardIcon = symbol("Forward", "M9 5L16 12L9 19")

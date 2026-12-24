@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -37,6 +40,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -62,6 +66,7 @@ import com.mohamedrejeb.calf.ui.dialog.AdaptiveAlertDialog
 import com.mohamedrejeb.calf.ui.dialog.uikit.AlertDialogIosActionStyle
 import com.mohamedrejeb.calf.ui.navigation.AdaptiveScaffold
 import com.mohamedrejeb.calf.ui.progress.AdaptiveCircularProgressIndicator
+import kotlinx.coroutines.delay
 
 private val QuestColors = lightColorScheme(
     primary = Color(0xFF007B68),
@@ -92,9 +97,11 @@ fun QuestApp(model: QuestController) {
             bottomBar = { if (signedIn && home) TabBar(model) },
         ) { insets ->
             val direction = LocalLayoutDirection.current
+            // Calf animates bar insets. Keep the title in place while the native bar appears.
+            val safeTop = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
             val topAndSides = PaddingValues(
                 start = insets.calculateStartPadding(direction),
-                top = insets.calculateTopPadding(),
+                top = if (signedIn && !home) maxOf(safeTop + 44.dp, insets.calculateTopPadding()) else safeTop,
                 end = insets.calculateEndPadding(direction),
             )
             Column(
@@ -105,7 +112,7 @@ fun QuestApp(model: QuestController) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Column(Modifier.widthIn(max = 600.dp).fillMaxWidth().weight(1f)) {
-                    key(signedIn, model.screen, model.tab) {
+                    key(signedIn, model.screen) {
                         QuestPage(model, insets.calculateBottomPadding())
                     }
                 }
@@ -121,12 +128,17 @@ private fun ColumnScope.QuestPage(model: QuestController, bottom: Dp) {
             if (model.drills == null && model.screen == Screen.HOME && model.tab == Tab.TRAINING) model.reload()
         }
     }
-    OperationStatus(model)
+    NoticeBanner(model)
     val page = Modifier.weight(1f).fillMaxWidth()
-    if (model.supportsRefresh) {
-        RefreshablePage(model, page) { PageContent(model, bottom) }
-    } else {
-        Box(page.verticalScroll(rememberScrollState())) { PageContent(model, bottom) }
+    Box(page) {
+        if (model.supportsRefresh) {
+            RefreshablePage(model, Modifier.fillMaxSize()) { PageContent(model, bottom) }
+        } else {
+            Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { PageContent(model, bottom) }
+        }
+        model.busy?.takeUnless { model.refreshing }?.let {
+            LoadingStatus(it, Modifier.align(Alignment.TopCenter))
+        }
     }
 }
 
@@ -161,17 +173,27 @@ private fun PageContent(model: QuestController, bottom: Dp) {
 }
 
 @Composable
-private fun OperationStatus(model: QuestController) {
-    model.busy?.takeUnless { model.refreshing }?.let {
+private fun LoadingStatus(message: String, modifier: Modifier) {
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(250)
+        visible = true
+    }
+    if (!visible) return
+    Surface(modifier.padding(top = 8.dp), shape = CircleShape, shadowElevation = 4.dp) {
         Row(
             Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             AdaptiveCircularProgressIndicator(Modifier.size(20.dp))
-            Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium)
+            Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium)
         }
     }
+}
+
+@Composable
+private fun NoticeBanner(model: QuestController) {
     model.notice?.let { notice ->
         val colors = MaterialTheme.colorScheme
         Surface(

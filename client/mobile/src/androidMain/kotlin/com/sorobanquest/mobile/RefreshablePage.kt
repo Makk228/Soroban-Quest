@@ -6,6 +6,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 
 @Composable
@@ -16,6 +17,7 @@ internal actual fun RefreshablePage(model: QuestController, modifier: Modifier, 
         enabled = model.canRefresh,
         modifier = modifier,
     ) {
-        Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { content() }
+        val scroll = key(model.tab) { rememberScrollState() }
+        Box(Modifier.fillMaxSize().verticalScroll(scroll)) { content() }
     }
 }

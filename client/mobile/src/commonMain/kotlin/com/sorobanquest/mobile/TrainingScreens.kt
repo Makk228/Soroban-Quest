@@ -1,5 +1,7 @@
 package com.sorobanquest.mobile
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -44,21 +46,27 @@ import kotlin.math.roundToInt
 
 @Composable
 internal fun HomeScreen(model: QuestController) {
-    when (model.tab) {
-        Tab.TRAINING -> CatalogueScreen(model)
-        Tab.HISTORY -> HistoryScreen(model)
-        Tab.PROGRESS -> ProgressScreen(model)
-        Tab.RANKING -> RankingScreen(model)
-        Tab.ACCOUNT -> AccountScreen(model)
+    Crossfade(targetState = model.tab, animationSpec = tween(150), label = "Tab") { tab ->
+        // Crossfade keeps the previous tab composed until it fades out.
+        val enabled = tab == model.tab && model.busy == null
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            when (tab) {
+                Tab.TRAINING -> CatalogueScreen(model, enabled)
+                Tab.HISTORY -> HistoryScreen(model, enabled)
+                Tab.PROGRESS -> ProgressScreen(model, enabled)
+                Tab.RANKING -> RankingScreen(model, enabled)
+                Tab.ACCOUNT -> AccountScreen(model, enabled)
+            }
+        }
     }
 }
 
 @Composable
-private fun CatalogueScreen(model: QuestController) {
+private fun CatalogueScreen(model: QuestController, enabled: Boolean) {
     Heading("Тренировки", "Выберите упражнение для устного счёта.")
     if (model.drills?.isEmpty() == true) Secondary("На сервере пока нет доступных упражнений.")
     model.drills.orEmpty().forEach { drill ->
-        DrillCard(drill, enabled = model.busy == null) { model.choose(drill) }
+        DrillCard(drill, enabled) { model.choose(drill) }
     }
 }
 

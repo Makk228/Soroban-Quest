@@ -13,6 +13,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerializationException
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
 internal enum class Tab(val title: String) {
@@ -22,6 +23,7 @@ internal enum class Tab(val title: String) {
 internal enum class Screen { HOME, SETUP, PRACTICE, REVIEW }
 internal data class Notice(val message: String, val error: Boolean = true)
 private const val RELOAD_HINT = "Чтобы повторить загрузку, потяните экран вниз."
+private val TAB_REUSE_WINDOW = 5.seconds
 
 class QuestController(
     defaultUrl: String,
@@ -84,6 +86,22 @@ class QuestController(
     internal var period by mutableStateOf(Period.WEEKLY)
         private set
 
+    // Data stays in the screen state. Only navigation may reuse a recent successful read.
+    // ACCOUNT tracks the shared profile, PROGRESS tracks achievements.
+    private val lastLoaded = mutableMapOf<Tab, TimeSource.Monotonic.ValueTimeMark>()
+
+    private suspend fun <T> fetch(tab: Tab, request: suspend () -> T): T {
+        lastLoaded.remove(tab)
+        val result = request()
+        lastLoaded[tab] = TimeSource.Monotonic.markNow()
+        return result
+    }
+
+    private fun invalidateSessionData() {
+        // A write may have reached the server even when its response was lost.
+        lastLoaded.keys.removeAll { it != Tab.TRAINING }
+    }
+
     val canGoBack: Boolean get() = user != null && (screen != Screen.HOME || tab != Tab.TRAINING)
     internal val supportsRefresh: Boolean
         get() = user != null && (screen == Screen.HOME || screen == Screen.REVIEW && session != null)
@@ -96,7 +114,7 @@ class QuestController(
             Screen.SETUP, Screen.PRACTICE, Screen.REVIEW -> {
                 if (screen != Screen.SETUP) tab = Tab.HISTORY
                 screen = Screen.HOME
-                reload()
+                reload(force = false)
             }
             Screen.HOME -> selectTab(Tab.TRAINING)
         }
@@ -128,6 +146,7 @@ class QuestController(
     }
 
     private fun resetAccount() {
+        lastLoaded.clear()
         user = null
         screen = Screen.HOME
         tab = Tab.TRAINING
@@ -147,11 +166,16 @@ class QuestController(
     }
 
     internal fun selectTab(next: Tab) {
-        if (busy != null) return
+        if (busy != null || (screen == Screen.HOME && tab == next)) return
+        notice = null
         screen = Screen.HOME
         tab = next
-        historyPage = 0
-        reload()
+        if (historyPage != 0) {
+            history = null
+            historyPage = 0
+            lastLoaded.remove(Tab.HISTORY)
+        }
+        reload(force = false)
     }
 
     internal fun refresh() {
@@ -160,27 +184,40 @@ class QuestController(
         reload()
     }
 
-    internal fun reload() {
+    internal fun reload() = reload(force = true)
+
+    private fun reload(force: Boolean) {
         if (screen == Screen.REVIEW) {
             val id = session?.sessionId ?: return
             run("Загружаем ответы…", RELOAD_HINT) { records = api.answers(id) }
             return
         }
+        fun needsLoad(key: Tab): Boolean {
+            val last = lastLoaded[key] ?: return true
+            return force || last.elapsedNow() >= TAB_REUSE_WINDOW
+        }
         when (tab) {
-            Tab.TRAINING -> run("Загружаем упражнения…", RELOAD_HINT) { drills = api.drills() }
-            Tab.HISTORY -> loadHistory(historyPage)
+            Tab.TRAINING -> if (needsLoad(tab)) run("Загружаем упражнения…", RELOAD_HINT) {
+                drills = fetch(Tab.TRAINING) { api.drills() }
+            }
+            Tab.HISTORY -> if (needsLoad(tab)) loadHistory(historyPage)
             Tab.PROGRESS, Tab.ACCOUNT -> {
                 val showProgress = tab == Tab.PROGRESS
+                val loadProfile = needsLoad(Tab.ACCOUNT)
+                val loadAchievements = showProgress && needsLoad(Tab.PROGRESS)
+                if (!loadProfile && !loadAchievements) return
                 run(if (showProgress) "Загружаем прогресс…" else "Загружаем профиль…", RELOAD_HINT) {
-                    val latest = api.profile()
-                    if (profile == null || goal == profile?.dailyGoalXp?.toString()) {
-                        goal = latest.dailyGoalXp.toString()
+                    if (loadProfile) {
+                        val latest = fetch(Tab.ACCOUNT) { api.profile() }
+                        if (profile == null || goal == profile?.dailyGoalXp?.toString()) {
+                            goal = latest.dailyGoalXp.toString()
+                        }
+                        profile = latest
                     }
-                    profile = latest
-                    if (showProgress) achievements = api.achievements()
+                    if (loadAchievements) achievements = fetch(Tab.PROGRESS) { api.achievements() }
                 }
             }
-            Tab.RANKING -> loadRanking(period)
+            Tab.RANKING -> if (needsLoad(tab)) loadRanking(period)
         }
     }
 
@@ -188,7 +225,7 @@ class QuestController(
         "Загружаем историю…",
         if (page == historyPage) RELOAD_HINT else "Повторите переход на страницу.",
     ) {
-        history = api.history(page)
+        history = fetch(Tab.HISTORY) { api.history(page) }
         historyPage = page
         startUncertain = false
     }
@@ -197,14 +234,15 @@ class QuestController(
         "Загружаем рейтинг…",
         if (next == period) RELOAD_HINT else "Выберите период ещё раз.",
     ) {
-        ranking = api.ranking(next)
+        ranking = fetch(Tab.RANKING) { api.ranking(next) }
         period = next
     }
 
     internal fun saveGoal() {
         val xp = goal.toIntOrNull()?.takeIf { it in 20..5000 } ?: return
         run("Сохраняем цель…") {
-            val saved = api.saveGoal(xp)
+            lastLoaded.remove(Tab.PROGRESS)
+            val saved = fetch(Tab.ACCOUNT) { api.saveGoal(xp) }
             profile = saved
             goal = saved.dailyGoalXp.toString()
             notice = Notice("Дневная цель сохранена.", error = false)
@@ -212,7 +250,7 @@ class QuestController(
     }
 
     internal fun choose(drill: Drill) {
-        if (busy != null) return
+        if (busy != null || screen != Screen.HOME || tab != Tab.TRAINING) return
         this.drill = drill
         difficulty = drill.minDifficulty
         taskCount = drill.recommendedTaskCount.toString()
@@ -225,6 +263,7 @@ class QuestController(
         val count = taskCount.toIntOrNull()?.takeIf { it in 5..50 } ?: return
         if (startUncertain) return
         run("Создаём тренировку…", "Проверьте историю. Сервер мог создать тренировку.") {
+            invalidateSessionData()
             try {
                 showSession(api.start(StartSession(selected.kind, difficulty, count)))
             } catch (failure: Exception) {
@@ -236,9 +275,12 @@ class QuestController(
         }
     }
 
-    internal fun openSession(id: String) = run("Открываем тренировку…") {
-        showSession(api.session(id))
-        if (screen == Screen.REVIEW) records = api.answers(id)
+    internal fun openSession(id: String) {
+        if (screen != Screen.HOME || tab != Tab.HISTORY) return
+        run("Открываем тренировку…") {
+            showSession(api.session(id))
+            if (screen == Screen.REVIEW) records = api.answers(id)
+        }
     }
 
     private fun showSession(value: Session) {
@@ -276,6 +318,7 @@ class QuestController(
             started.elapsedNow().inWholeMilliseconds.coerceIn(1, 600_000),
         )
         run("Проверяем ответ…", "Повторите отправку того же ответа или откройте тренировку из истории.") {
+            invalidateSessionData()
             submitted = payload
             try {
                 feedback = api.submit(current.sessionId, payload)
@@ -296,6 +339,7 @@ class QuestController(
     internal fun abandon() {
         val id = session?.sessionId ?: return
         run("Прерываем тренировку…", "Сверьте статус тренировки в истории.") {
+            invalidateSessionData()
             showSession(api.abandon(id))
             records = api.answers(id)
         }

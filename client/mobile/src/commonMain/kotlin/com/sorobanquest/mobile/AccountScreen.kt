@@ -33,11 +33,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun AccountScreen(model: QuestController) {
+internal fun AccountScreen(model: QuestController, enabled: Boolean) {
     val user = model.user ?: return
     val profile = model.profile
     val name = profile?.displayName ?: user.displayName
-    val enabled = model.busy == null
     val colors = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
     var confirmLogout by rememberSaveable(user.email) { mutableStateOf(false) }

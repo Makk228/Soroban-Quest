@@ -22,7 +22,10 @@ fun MainViewController(): UIViewController = ComposeUIViewController {
         // iOS restarts the app while the user is fetching their password.
         val launchUrl = (settings.volatileDomainForName(NSArgumentDomain)[SERVER_KEY] as? String)
             ?.let(::serverUrl)
-        if (launchUrl != null) settings.setObject(launchUrl, forKey = SERVER_KEY)
+        if (launchUrl != null) {
+            discardOutdatedTunnelHost(launchUrl)
+            settings.setObject(launchUrl, forKey = SERVER_KEY)
+        }
         QuestController(
             defaultUrl = "http://localhost:8080/api/v1",
             savedUrl = launchUrl ?: settings.stringForKey(SERVER_KEY),

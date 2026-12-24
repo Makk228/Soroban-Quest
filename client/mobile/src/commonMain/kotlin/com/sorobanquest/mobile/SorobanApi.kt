@@ -19,6 +19,7 @@ internal class ApiFailure(val status: Int, val problem: Problem?) : Exception()
 internal class SignInRequired : Exception()
 
 internal expect fun platformClient(configure: HttpClientConfig<*>.() -> Unit): HttpClient
+internal expect suspend fun currentServerUrl(configured: String): String
 
 internal class SorobanApi {
     private val json = Json { ignoreUnknownKeys = true }
@@ -108,7 +109,8 @@ internal class SorobanApi {
         body: String? = null,
         accessToken: String? = null,
     ): String {
-        val response = client.request("$baseUrl$path") {
+        val endpoint = currentServerUrl(baseUrl)
+        val response = client.request("$endpoint$path") {
             this.method = method
             accept(ContentType.Application.Json)
             if (accessToken != null) bearerAuth(accessToken)

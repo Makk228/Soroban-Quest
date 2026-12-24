@@ -26,6 +26,7 @@ import androidx.compose.ui.viewinterop.UIKitView
 import androidx.compose.ui.window.ComposeUIView
 import com.mohamedrejeb.calf.ui.utils.toUIColor
 import kotlinx.cinterop.useContents
+import platform.CoreGraphics.CGPointMake
 import platform.CoreGraphics.CGRectMake
 import platform.CoreGraphics.CGSizeMake
 import platform.UIKit.UIAction
@@ -67,6 +68,7 @@ internal actual fun RefreshablePage(model: QuestController, modifier: Modifier, 
             }
         },
         update = { scroll ->
+            scroll.showTab(model.tab)
             scroll.refreshControl?.apply {
                 enabled = model.canRefresh || model.refreshing
                 if (model.refreshing && !refreshing) beginRefreshing()
@@ -86,6 +88,7 @@ private class PageScrollView(
     content: @Composable () -> Unit,
 ) : UIScrollView(frame = CGRectMake(0.0, 0.0, 0.0, 0.0)) {
     private var pageHeight = 0.0
+    private var visibleTab: Tab? = null
     private var start by mutableDoubleStateOf(0.0)
     private var page: UIView? = ComposeUIView(configure = { opaque = false }) {
         val scale = LocalDensity.current.density
@@ -98,6 +101,13 @@ private class PageScrollView(
                 },
         ) { content() }
     }.also { addSubview(it) }
+
+    fun showTab(tab: Tab) {
+        if (visibleTab == tab) return
+        visibleTab = tab
+        start = 0.0
+        setContentOffset(CGPointMake(0.0, 0.0), animated = false)
+    }
 
     fun dispose() {
         refreshControl?.endRefreshing()
@@ -116,11 +126,11 @@ private class PageScrollView(
             setContentSize(CGSizeMake(width, pageHeight))
         }
 
-        // Keep one screen of overscan on either side while UIKit scrolls between redraws.
-        val extent = minOf(maxOf(pageHeight, height), height * 3)
+        // A fixed two-screen surface avoids reallocating Metal textures on every tab change.
+        val extent = height * 2
         val top = contentOffset.useContents { y }
         if (top < start || top + height > start + extent || start + extent > pageHeight) {
-            start = (top - height).coerceIn(0.0, maxOf(0.0, pageHeight - extent))
+            start = (top - height / 2).coerceIn(0.0, maxOf(0.0, pageHeight - extent))
         }
         page?.setFrame(CGRectMake(0.0, start, width, extent))
     }

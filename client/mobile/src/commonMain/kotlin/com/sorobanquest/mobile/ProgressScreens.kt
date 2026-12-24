@@ -41,8 +41,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
 @Composable
-internal fun HistoryScreen(model: QuestController) {
-    val enabled = model.busy == null
+internal fun HistoryScreen(model: QuestController, enabled: Boolean) {
     Heading("История")
     val history = model.history ?: return
     if (history.items.isEmpty()) Secondary("Тренировок пока нет. Начните первую в разделе «Тренировки».")
@@ -103,8 +102,7 @@ private fun HistoryCard(item: Session, enabled: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-internal fun ProgressScreen(model: QuestController) {
-    val enabled = model.busy == null
+internal fun ProgressScreen(model: QuestController, enabled: Boolean) {
     var checked by rememberSaveable { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     val colors = MaterialTheme.colorScheme
@@ -175,7 +173,7 @@ private fun AchievementRow(item: Achievement) {
 }
 
 @Composable
-internal fun RankingScreen(model: QuestController) {
+internal fun RankingScreen(model: QuestController, enabled: Boolean) {
     val colors = MaterialTheme.colorScheme
     Heading("Рейтинг")
     Row(
@@ -191,7 +189,7 @@ internal fun RankingScreen(model: QuestController) {
                     .background(if (selected) colors.surface else Color.Transparent)
                     .selectable(
                         selected = selected,
-                        enabled = model.busy == null,
+                        enabled = enabled,
                         role = Role.Tab,
                         onClick = { if (!selected) model.loadRanking(period) },
                     )
