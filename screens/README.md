@@ -23,6 +23,7 @@
 - [Каталог](ios/03-catalogue.png), [настройка тренировки](ios/04-setup.png)
 - [История](ios/08-history.png), [прогресс](ios/09-progress.png), [рейтинг](ios/10-ranking.png)
 - [Личный кабинет](ios/18-profile.png), [подтверждение выхода](ios/19-confirm.png)
+- [Системный индикатор обновления iOS](ios/20-native-refresh.png)
 - [Ошибка обновления истории и подсказка для повтора](ios/17-refresh-error.png)
 
 Снимки [задания](ios/05-exercise.png) и [таймаута с сохранённым ответом](ios/12-network-error.png)

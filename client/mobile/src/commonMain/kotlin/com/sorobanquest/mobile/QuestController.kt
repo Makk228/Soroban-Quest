@@ -85,8 +85,9 @@ class QuestController(
         private set
 
     val canGoBack: Boolean get() = user != null && (screen != Screen.HOME || tab != Tab.TRAINING)
-    internal val canRefresh: Boolean
-        get() = user != null && busy == null && (screen == Screen.HOME || screen == Screen.REVIEW && session != null)
+    internal val supportsRefresh: Boolean
+        get() = user != null && (screen == Screen.HOME || screen == Screen.REVIEW && session != null)
+    internal val canRefresh: Boolean get() = supportsRefresh && busy == null
 
     fun back() {
         if (busy != null) return

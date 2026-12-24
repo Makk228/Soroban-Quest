@@ -2,6 +2,7 @@ package com.sorobanquest.mobile
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -31,7 +32,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.lightColorScheme
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -116,40 +116,46 @@ fun QuestApp(model: QuestController) {
 
 @Composable
 private fun ColumnScope.QuestPage(model: QuestController, bottom: Dp) {
-    val scroll = rememberScrollState()
     if (model.user != null) {
         LaunchedEffect(model.user) {
             if (model.drills == null && model.screen == Screen.HOME && model.tab == Tab.TRAINING) model.reload()
         }
     }
     OperationStatus(model)
+    val page = Modifier.weight(1f).fillMaxWidth()
+    if (model.supportsRefresh) {
+        RefreshablePage(model, page) { PageContent(model, bottom) }
+    } else {
+        Box(page.verticalScroll(rememberScrollState())) { PageContent(model, bottom) }
+    }
+}
+
+@Composable
+internal expect fun RefreshablePage(model: QuestController, modifier: Modifier, content: @Composable () -> Unit)
+
+@Composable
+private fun PageContent(model: QuestController, bottom: Dp) {
     val canRefresh = model.canRefresh
-    PullToRefreshBox(
-        isRefreshing = model.refreshing,
-        onRefresh = model::refresh,
-        enabled = canRefresh,
-        modifier = Modifier.weight(1f).fillMaxWidth().semantics {
-            if (canRefresh) {
-                customActions = listOf(CustomAccessibilityAction("Обновить") {
-                    model.refresh()
-                    true
-                })
+    Column(
+        // Let content move behind the native translucent tab bar.
+        Modifier.fillMaxWidth()
+            .semantics {
+                if (canRefresh) {
+                    customActions = listOf(CustomAccessibilityAction("Обновить") {
+                        model.refresh()
+                        true
+                    })
+                }
             }
-        },
+            .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = bottom + 20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Column(
-            // Let content move behind the native translucent tab bar.
-            Modifier.fillMaxSize().verticalScroll(scroll)
-                .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = bottom + 20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            if (model.user == null) AuthScreen(model)
-            else when (model.screen) {
-                Screen.HOME -> HomeScreen(model)
-                Screen.SETUP -> SetupScreen(model)
-                Screen.PRACTICE -> PracticeScreen(model)
-                Screen.REVIEW -> ReviewScreen(model)
-            }
+        if (model.user == null) AuthScreen(model)
+        else when (model.screen) {
+            Screen.HOME -> HomeScreen(model)
+            Screen.SETUP -> SetupScreen(model)
+            Screen.PRACTICE -> PracticeScreen(model)
+            Screen.REVIEW -> ReviewScreen(model)
         }
     }
 }

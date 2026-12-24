@@ -94,6 +94,11 @@ Liquid Glass на iOS 26. На Android соответствующие компо
 Вкладка «Профиль» показывает данные аккаунта и статистику. Здесь можно перейти
 к дневной цели и истории или выйти из аккаунта после подтверждения.
 
+Обновление жестом доступно на всех пяти вкладках и в разборе ответов.
+На iOS прокрутку и индикатор обновления обеспечивают `UIScrollView` и
+`UIRefreshControl` из UIKit, на Android используется `PullToRefreshBox` из Material 3.
+Обе реализации вызывают один метод `QuestController.refresh()`.
+
 Сетевой транспорт — Ktor с OkHttp на Android
 и Darwin на iOS. [Документация Ktor](https://ktor.io/docs/client-engines.html).
 
