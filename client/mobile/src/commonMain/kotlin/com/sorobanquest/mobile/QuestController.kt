@@ -1,5 +1,8 @@
 package com.sorobanquest.mobile
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -63,7 +66,7 @@ class QuestController(
         private set
     internal var feedback by mutableStateOf<AnswerResult?>(null)
         private set
-    internal var answer by mutableStateOf("")
+    internal val answer = TextFieldState()
     internal var submitted by mutableStateOf<SubmitAnswer?>(null)
         private set
     internal var promptStarted by mutableStateOf<TimeSource.Monotonic.ValueTimeMark?>(null)
@@ -291,7 +294,7 @@ class QuestController(
     }
 
     private fun resetTask() {
-        answer = ""
+        answer.clearText()
         submitted = null
         feedback = null
         promptStarted = null
@@ -306,11 +309,16 @@ class QuestController(
         promptReady = true
     }
 
+    internal fun toggleAnswerSign() {
+        val text = answer.text.toString()
+        answer.setTextAndPlaceCursorAtEnd(if (text.startsWith("-")) text.drop(1) else "-$text")
+    }
+
     internal fun submit() {
         val current = session ?: return
         val task = current.currentTask ?: return
         val started = promptStarted ?: return
-        val number = answer.toLongOrNull() ?: return
+        val number = answer.text.toString().toLongOrNull() ?: return
         if (!promptReady || feedback != null) return
         val payload = submitted ?: SubmitAnswer(
             task.index,

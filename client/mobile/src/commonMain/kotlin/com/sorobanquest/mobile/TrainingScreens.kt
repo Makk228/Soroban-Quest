@@ -13,12 +13,15 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -179,22 +182,28 @@ internal fun PracticeScreen(model: QuestController) {
             PromptPanel(task, model)
             if (model.promptReady) {
                 var checked by rememberSaveable { mutableStateOf(false) }
-                val answerError = if (model.answer.toLongOrNull() == null) "Введите целое число." else null
+                val validAnswer = model.answer.text.toString().toLongOrNull() != null
+                val showError = checked && !validAnswer
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val editable = enabled && model.submitted == null
-                    Field(model.answer, { model.answer = it }, "Ваш ответ", editable,
-                        answerError.takeIf { checked }, KeyboardType.Number, modifier = Modifier.weight(1f))
-                    OutlinedButton(
-                        onClick = {
-                            model.answer = if (model.answer.startsWith("-")) model.answer.drop(1) else "-${model.answer}"
-                        },
+                    TextField(
+                        state = model.answer,
+                        modifier = Modifier.weight(1f),
+                        label = { Text("Ваш ответ") },
+                        shape = FieldShape,
+                        colors = fieldColors(),
                         enabled = editable,
-                    ) { Text("± Знак") }
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        lineLimits = TextFieldLineLimits.SingleLine,
+                        isError = showError,
+                        supportingText = if (showError) ({ Text("Введите целое число.") }) else null,
+                    )
+                    OutlinedButton(onClick = model::toggleAnswerSign, enabled = editable) { Text("± Знак") }
                 }
                 val action = if (model.submitted != null && enabled) "Повторить отправку" else "Проверить ответ"
                 Action(action, enabled) {
                     checked = true
-                    if (answerError == null) {
+                    if (validAnswer) {
                         focus.clearFocus()
                         model.submit()
                     }

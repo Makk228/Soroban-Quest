@@ -1,6 +1,9 @@
 package com.sorobanquest.mobile
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -106,6 +110,7 @@ fun QuestApp(model: QuestController) {
             )
             Column(
                 Modifier.fillMaxSize()
+                    .dismissKeyboardOnBackgroundTap()
                     .padding(topAndSides)
                     .consumeWindowInsets(topAndSides)
                     .imePadding(),
@@ -117,6 +122,18 @@ fun QuestApp(model: QuestController) {
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+internal fun Modifier.dismissKeyboardOnBackgroundTap(): Modifier {
+    val focus = LocalFocusManager.current
+    return pointerInput(focus) {
+        awaitEachGesture {
+            // Fields and buttons handle their own taps. Leave drags to the scroll view.
+            awaitFirstDown(requireUnconsumed = true)
+            if (waitForUpOrCancellation() != null) focus.clearFocus()
         }
     }
 }
@@ -271,6 +288,21 @@ internal fun ConfirmAction(
     )
 }
 
+internal val FieldShape = RoundedCornerShape(16.dp)
+
+@Composable
+internal fun fieldColors(containerColor: Color = MaterialTheme.colorScheme.surface) =
+    TextFieldDefaults.colors(
+        focusedContainerColor = containerColor,
+        unfocusedContainerColor = containerColor,
+        disabledContainerColor = containerColor,
+        errorContainerColor = MaterialTheme.colorScheme.errorContainer,
+        focusedIndicatorColor = Color.Transparent,
+        unfocusedIndicatorColor = Color.Transparent,
+        disabledIndicatorColor = Color.Transparent,
+        errorIndicatorColor = Color.Transparent,
+    )
+
 @Composable
 internal fun Field(
     value: String,
@@ -283,19 +315,9 @@ internal fun Field(
     modifier: Modifier = Modifier.fillMaxWidth(),
     containerColor: Color = MaterialTheme.colorScheme.surface,
 ) {
-    val colors = MaterialTheme.colorScheme
     TextField(
-        shape = RoundedCornerShape(16.dp),
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = containerColor,
-            unfocusedContainerColor = containerColor,
-            disabledContainerColor = containerColor,
-            errorContainerColor = colors.errorContainer,
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
-            disabledIndicatorColor = Color.Transparent,
-            errorIndicatorColor = Color.Transparent,
-        ),
+        shape = FieldShape,
+        colors = fieldColors(containerColor),
         value = value,
         onValueChange = change,
         modifier = modifier,

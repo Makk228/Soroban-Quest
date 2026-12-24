@@ -3,7 +3,7 @@
 package com.sorobanquest.mobile
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.LocalContentColor
@@ -93,7 +93,9 @@ private class PageScrollView(
     private var page: UIView? = ComposeUIView(configure = { opaque = false }) {
         val scale = LocalDensity.current.density
         Box(
-            Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true)
+            // This hosted Compose view has its own focus manager.
+            Modifier.fillMaxSize().dismissKeyboardOnBackgroundTap()
+                .wrapContentHeight(Alignment.Top, unbounded = true)
                 .offset { IntOffset(0, -(start * scale).roundToInt()) }
                 .onSizeChanged {
                     pageHeight = it.height.toDouble() / scale
