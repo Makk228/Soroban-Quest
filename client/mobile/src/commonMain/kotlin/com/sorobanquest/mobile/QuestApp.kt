@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -59,6 +60,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -92,10 +94,7 @@ fun QuestApp(model: QuestController) {
         val signedIn = model.user != null
         val screen = model.screen
         val home = screen == Screen.HOME
-        // Measure the Calf bars in the same layout pass as the page. Animating their
-        // padding after navigation would move an already visible lesson downwards.
         Scaffold(
-            topBar = { if (signedIn && !home) BackBar(model) },
             bottomBar = { if (signedIn && home) TabBar(model) },
         ) { insets ->
             val direction = LocalLayoutDirection.current
@@ -114,6 +113,7 @@ fun QuestApp(model: QuestController) {
             ) {
                 Column(Modifier.widthIn(max = 600.dp).fillMaxWidth().weight(1f)) {
                     key(signedIn, screen) {
+                        if (signedIn && !home) DetailHeader(model, screen)
                         QuestPage(model, screen, insets.calculateBottomPadding())
                     }
                 }
@@ -161,6 +161,11 @@ internal expect fun RefreshablePage(model: QuestController, modifier: Modifier, 
 @Composable
 private fun PageContent(model: QuestController, screen: Screen, bottom: Dp) {
     val canRefresh = model.canRefresh
+    val top = when {
+        model.user == null -> 20.dp
+        screen == Screen.HOME -> 0.dp
+        else -> SubtitleGap
+    }
     Column(
         // Let content move behind the native translucent tab bar.
         Modifier.fillMaxWidth()
@@ -172,7 +177,7 @@ private fun PageContent(model: QuestController, screen: Screen, bottom: Dp) {
                     })
                 }
             }
-            .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = bottom + 20.dp),
+            .padding(start = 20.dp, end = 20.dp, top = top, bottom = bottom + 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         if (model.user == null) AuthScreen(model)
@@ -220,12 +225,55 @@ private fun NoticeBanner(model: QuestController) {
     }
 }
 
+private val SubtitleGap = 2.dp
+
+@Composable
+private fun DetailHeader(model: QuestController, screen: Screen) {
+    val title = when (screen) {
+        Screen.SETUP -> model.drill?.title ?: return
+        Screen.PRACTICE -> model.session?.let { drillTitle(it.kind) } ?: return
+        Screen.REVIEW -> "Итог тренировки"
+        Screen.HOME -> return
+    }
+    TitleRow(title, Modifier.padding(start = 12.dp, end = 20.dp)) {
+        BackButton(enabled = model.busy == null, onClick = model::back)
+    }
+}
+
 @Composable
 internal fun Heading(title: String, description: String? = null) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(title, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold,
-            letterSpacing = (-0.8).sp, lineHeight = 38.sp)
+    Column(verticalArrangement = Arrangement.spacedBy(SubtitleGap)) {
+        TitleRow(title)
         description?.let { Secondary(it) }
+    }
+}
+
+@Composable
+private fun TitleRow(title: String, modifier: Modifier = Modifier, leading: (@Composable () -> Unit)? = null) {
+    // Both routes reserve the same first line, with or without a back button.
+    Row(
+        modifier.padding(top = 15.dp).heightIn(min = 48.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        leading?.invoke()
+        TitleText(title)
+    }
+}
+
+@Composable
+private fun TitleText(title: String) {
+    val style = MaterialTheme.typography.headlineLarge.copy(
+        fontWeight = FontWeight.Bold,
+        letterSpacing = (-0.8).sp,
+        lineHeight = 38.sp,
+    )
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints {
+        // Fit long drill names before the first frame. Allow wrapping at large text sizes.
+        val width = measurer.measure(title, style = style, softWrap = false).size.width.coerceAtLeast(1)
+        val scale = (constraints.maxWidth.toFloat() / width).coerceIn(0.75f, 1f)
+        Text(title, style = style, fontSize = style.fontSize * scale)
     }
 }
 
@@ -351,7 +399,7 @@ private fun AuthScreen(model: QuestController) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         DrillIllustration("FLASH_ANZAN", Modifier.size(88.dp))
-        Heading(if (model.register) "Создать аккаунт" else "Soroban Quest")
+        TitleText(if (model.register) "Создать аккаунт" else "Soroban Quest")
         Secondary("Тренировки устного счёта")
     }
     if (model.register) Field(model.name, { model.name = it }, "Имя", enabled, nameError.takeIf { checked })

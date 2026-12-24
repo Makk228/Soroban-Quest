@@ -127,7 +127,7 @@ internal fun SetupScreen(model: QuestController) {
     var checked by rememberSaveable { mutableStateOf(false) }
     val count = model.taskCount.toIntOrNull()
     val countError = if (count == null || count !in 5..50) "Укажите от 5 до 50 заданий." else null
-    Heading(drill.title, drill.description)
+    Secondary(drill.description)
     Panel {
         Text("Сложность · ${model.difficulty}", style = MaterialTheme.typography.titleMedium)
         if (drill.maxDifficulty > drill.minDifficulty) {
@@ -167,7 +167,7 @@ internal fun PracticeScreen(model: QuestController) {
     val enabled = model.busy == null
     var confirm by rememberSaveable(session.sessionId) { mutableStateOf(false) }
     val focus = LocalFocusManager.current
-    Heading(drillTitle(session.kind), "Задание ${task.index + 1} из ${session.taskCount}")
+    Secondary("Задание ${task.index + 1} из ${session.taskCount}")
     LinearProgressIndicator(
         progress = { (session.answeredCount.toFloat() / session.taskCount).coerceIn(0f, 1f) },
         modifier = Modifier.fillMaxWidth(),
@@ -296,14 +296,13 @@ private fun PromptPanel(task: Task, model: QuestController) {
 @Composable
 internal fun ReviewScreen(model: QuestController) {
     val session = model.session ?: return
-    Heading("Итог тренировки")
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Secondary(drillTitle(session.kind))
-        SessionStatusBadge(session.status)
+        SessionStatusText(session.status)
     }
     Panel(accent = true) {
         Text("${session.score} очков", style = MaterialTheme.typography.headlineSmall)

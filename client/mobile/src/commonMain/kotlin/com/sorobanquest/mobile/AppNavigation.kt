@@ -2,9 +2,7 @@ package com.sorobanquest.mobile
 
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -29,9 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.mohamedrejeb.calf.ui.ExperimentalCalfUiApi
 import com.mohamedrejeb.calf.ui.navigation.AdaptiveNavigationBar
-import com.mohamedrejeb.calf.ui.navigation.AdaptiveTopBar
 import com.mohamedrejeb.calf.ui.navigation.UIKitTabBarConfiguration
-import com.mohamedrejeb.calf.ui.navigation.UIKitUIBarButtonItem
 import com.mohamedrejeb.calf.ui.navigation.UIKitUITabBarItem
 import com.mohamedrejeb.calf.ui.uikit.UIKitImage
 
@@ -50,21 +46,8 @@ private val iosTabs = Tab.entries.map { tab ->
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalCalfUiApi::class)
 @Composable
-internal fun BackBar(model: QuestController) {
-    val enabled = model.busy == null
-    AdaptiveTopBar(
-        iosLeadingItems = listOf(
-            UIKitUIBarButtonItem.image(UIKitImage.SystemName("chevron.backward"), enabled, model::back),
-        ),
-        navigationIcon = {
-            IconButton(onClick = model::back, enabled = enabled) {
-                Icon(BackIcon, contentDescription = "Назад")
-            }
-        },
-    )
-}
+internal expect fun BackButton(enabled: Boolean, onClick: () -> Unit)
 
 @OptIn(ExperimentalCalfUiApi::class)
 @Composable
@@ -149,5 +132,5 @@ private val History = symbol("History", "M3 5V10H8M3.3 10A9 9 0 1 1 5 17.7M12 7V
 private val Progress = symbol("Progress", "M4 20V14M10 20V10M16 20V13M22 20V5M2 9L9 3L15 7L21 2")
 private val Trophy = symbol("Trophy", "M6 4H18V9C18 17 6 17 6 9ZM6 6H2C2 10 4 12 7 12M18 6H22C22 10 20 12 17 12M12 15V20M8 21H16")
 private val Person = symbol("Person", "M8 7A4 4 0 1 1 16 7A4 4 0 1 1 8 7ZM4 21V19C4 12 20 12 20 19V21Z")
-private val BackIcon = symbol("Back", "M20 12H4M12 4L4 12L12 20")
+internal val BackIcon = symbol("Back", "M20 12H4M12 4L4 12L12 20")
 internal val ForwardIcon = symbol("Forward", "M9 5L16 12L9 19")
