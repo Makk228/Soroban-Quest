@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -46,6 +49,8 @@ import androidx.compose.ui.unit.sp
 import com.mohamedrejeb.calf.ui.slider.AdaptiveSlider
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
+
+internal val TrainingRed = Color(0xFFBD2230)
 
 @Composable
 internal fun HomeScreen(model: QuestController) {
@@ -210,7 +215,17 @@ internal fun PracticeScreen(model: QuestController) {
                 }
             }
         }
-        TextButton(onClick = { confirm = true }, enabled = enabled) { Text("Прервать тренировку") }
+        TextButton(
+            onClick = { confirm = true },
+            enabled = enabled,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            colors = ButtonDefaults.textButtonColors(
+                containerColor = MaterialTheme.colorScheme.errorContainer,
+                contentColor = TrainingRed,
+            ),
+        ) {
+            Text("Прервать тренировку", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+        }
     }
     if (confirm) {
         ConfirmAction(
@@ -281,7 +296,15 @@ private fun PromptPanel(task: Task, model: QuestController) {
 @Composable
 internal fun ReviewScreen(model: QuestController) {
     val session = model.session ?: return
-    Heading("Итог тренировки", "${drillTitle(session.kind)} · ${session.status.title}")
+    Heading("Итог тренировки")
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Secondary(drillTitle(session.kind))
+        SessionStatusBadge(session.status)
+    }
     Panel(accent = true) {
         Text("${session.score} очков", style = MaterialTheme.typography.headlineSmall)
         Text("Верных ответов: ${session.correctCount} из ${session.answeredCount}")

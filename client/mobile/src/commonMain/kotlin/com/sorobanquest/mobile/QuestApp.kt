@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -20,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -32,6 +29,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -64,11 +62,9 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.mohamedrejeb.calf.ui.ExperimentalCalfUiApi
 import com.mohamedrejeb.calf.ui.button.AdaptiveButton
 import com.mohamedrejeb.calf.ui.dialog.AdaptiveAlertDialog
 import com.mohamedrejeb.calf.ui.dialog.uikit.AlertDialogIosActionStyle
-import com.mohamedrejeb.calf.ui.navigation.AdaptiveScaffold
 import com.mohamedrejeb.calf.ui.progress.AdaptiveCircularProgressIndicator
 import kotlinx.coroutines.delay
 
@@ -90,22 +86,22 @@ private val QuestColors = lightColorScheme(
     onErrorContainer = Color(0xFF741D18),
 )
 
-@OptIn(ExperimentalCalfUiApi::class)
 @Composable
 fun QuestApp(model: QuestController) {
     MaterialTheme(colorScheme = QuestColors) {
         val signedIn = model.user != null
-        val home = model.screen == Screen.HOME
-        AdaptiveScaffold(
+        val screen = model.screen
+        val home = screen == Screen.HOME
+        // Measure the Calf bars in the same layout pass as the page. Animating their
+        // padding after navigation would move an already visible lesson downwards.
+        Scaffold(
             topBar = { if (signedIn && !home) BackBar(model) },
             bottomBar = { if (signedIn && home) TabBar(model) },
         ) { insets ->
             val direction = LocalLayoutDirection.current
-            // Calf animates bar insets. Keep the title in place while the native bar appears.
-            val safeTop = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
             val topAndSides = PaddingValues(
                 start = insets.calculateStartPadding(direction),
-                top = if (signedIn && !home) maxOf(safeTop + 44.dp, insets.calculateTopPadding()) else safeTop,
+                top = insets.calculateTopPadding(),
                 end = insets.calculateEndPadding(direction),
             )
             Column(
@@ -117,8 +113,8 @@ fun QuestApp(model: QuestController) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Column(Modifier.widthIn(max = 600.dp).fillMaxWidth().weight(1f)) {
-                    key(signedIn, model.screen) {
-                        QuestPage(model, insets.calculateBottomPadding())
+                    key(signedIn, screen) {
+                        QuestPage(model, screen, insets.calculateBottomPadding())
                     }
                 }
             }
@@ -139,7 +135,7 @@ internal fun Modifier.dismissKeyboardOnBackgroundTap(): Modifier {
 }
 
 @Composable
-private fun ColumnScope.QuestPage(model: QuestController, bottom: Dp) {
+private fun ColumnScope.QuestPage(model: QuestController, screen: Screen, bottom: Dp) {
     if (model.user != null) {
         LaunchedEffect(model.user) {
             if (model.drills == null && model.screen == Screen.HOME && model.tab == Tab.TRAINING) model.reload()
@@ -149,9 +145,9 @@ private fun ColumnScope.QuestPage(model: QuestController, bottom: Dp) {
     val page = Modifier.weight(1f).fillMaxWidth()
     Box(page) {
         if (model.supportsRefresh) {
-            RefreshablePage(model, Modifier.fillMaxSize()) { PageContent(model, bottom) }
+            RefreshablePage(model, Modifier.fillMaxSize()) { PageContent(model, screen, bottom) }
         } else {
-            Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { PageContent(model, bottom) }
+            Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { PageContent(model, screen, bottom) }
         }
         model.busy?.takeUnless { model.refreshing }?.let {
             LoadingStatus(it, Modifier.align(Alignment.TopCenter))
@@ -163,7 +159,7 @@ private fun ColumnScope.QuestPage(model: QuestController, bottom: Dp) {
 internal expect fun RefreshablePage(model: QuestController, modifier: Modifier, content: @Composable () -> Unit)
 
 @Composable
-private fun PageContent(model: QuestController, bottom: Dp) {
+private fun PageContent(model: QuestController, screen: Screen, bottom: Dp) {
     val canRefresh = model.canRefresh
     Column(
         // Let content move behind the native translucent tab bar.
@@ -180,7 +176,7 @@ private fun PageContent(model: QuestController, bottom: Dp) {
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         if (model.user == null) AuthScreen(model)
-        else when (model.screen) {
+        else when (screen) {
             Screen.HOME -> HomeScreen(model)
             Screen.SETUP -> SetupScreen(model)
             Screen.PRACTICE -> PracticeScreen(model)

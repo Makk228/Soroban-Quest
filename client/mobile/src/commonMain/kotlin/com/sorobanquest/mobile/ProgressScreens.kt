@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -86,11 +87,19 @@ private fun HistoryCard(item: Session, enabled: Boolean, onClick: () -> Unit) {
             Text(drillTitle(item.kind), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Secondary("$date · Сложность ${item.difficulty}")
             Secondary("Задания ${item.answeredCount}/${item.taskCount} · Очки ${item.score}")
-            Text(
-                if (active) "Продолжить" else item.status.title,
-                style = MaterialTheme.typography.labelLarge,
-                color = if (active) colors.primary else colors.onSurfaceVariant,
-            )
+            FlowRow(
+                modifier = Modifier.padding(top = 3.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                SessionStatusBadge(item.status)
+                if (active) Text(
+                    "Продолжить",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.primary,
+                )
+            }
         }
         Icon(
             ForwardIcon,
@@ -98,6 +107,24 @@ private fun HistoryCard(item: Session, enabled: Boolean, onClick: () -> Unit) {
             modifier = Modifier.size(20.dp),
             tint = colors.onSurfaceVariant.copy(alpha = 0.6f),
         )
+    }
+}
+
+@Composable
+internal fun SessionStatusBadge(status: SessionStatus) {
+    val colors = MaterialTheme.colorScheme
+    val (background, foreground) = when (status) {
+        SessionStatus.IN_PROGRESS -> Color(0xFFE4F0FF) to Color(0xFF155CA6)
+        SessionStatus.COMPLETED -> colors.primaryContainer to Color(0xFF006854)
+        SessionStatus.ABANDONED -> colors.errorContainer to TrainingRed
+    }
+    Row(
+        Modifier.background(background, CircleShape).padding(horizontal = 10.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Box(Modifier.size(6.dp).background(foreground, CircleShape))
+        Text(status.title, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = foreground)
     }
 }
 
