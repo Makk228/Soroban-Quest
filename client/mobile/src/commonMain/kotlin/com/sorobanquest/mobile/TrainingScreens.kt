@@ -44,10 +44,7 @@ internal fun HomeScreen(model: QuestController) {
 @Composable
 private fun CatalogueScreen(model: QuestController) {
     Heading("Тренировки", "${model.user?.displayName.orEmpty()}, выберите упражнение для устного счёта.")
-    if (model.drills == null || model.drills?.isEmpty() == true) {
-        if (model.drills?.isEmpty() == true) Secondary("На сервере пока нет доступных упражнений.")
-        if (model.busy == null) OutlinedButton(model::reload) { Text("Загрузить упражнения") }
-    }
+    if (model.drills?.isEmpty() == true) Secondary("На сервере пока нет доступных упражнений.")
     model.drills.orEmpty().forEach { drill ->
         Panel {
             Text(drill.title, style = MaterialTheme.typography.titleLarge)
@@ -224,7 +221,6 @@ internal fun ReviewScreen(model: QuestController) {
     Action("К истории тренировок", model.busy == null, model::back)
     Text("Разбор ответов", style = MaterialTheme.typography.titleLarge)
     model.records?.let { if (it.isEmpty()) Secondary("Ответов в этой тренировке пока нет.") }
-    if (model.records == null && model.busy == null) OutlinedButton(model::reload) { Text("Загрузить ответы") }
     for (record in model.records.orEmpty()) {
         Panel {
             Text("Задание ${record.taskIndex + 1} · ${if (record.correct) "верно" else "ошибка"}",

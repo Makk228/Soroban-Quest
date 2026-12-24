@@ -21,6 +21,7 @@ internal enum class Tab(val title: String) {
 
 internal enum class Screen { HOME, SETUP, PRACTICE, REVIEW }
 internal data class Notice(val message: String, val error: Boolean = true)
+private const val RELOAD_HINT = "Чтобы повторить загрузку, потяните экран вниз."
 
 class QuestController(
     defaultUrl: String,
@@ -38,6 +39,8 @@ class QuestController(
     internal var name by mutableStateOf("")
     internal var password by mutableStateOf("")
     internal var busy by mutableStateOf<String?>(null)
+        private set
+    internal var refreshing by mutableStateOf(false)
         private set
     internal var notice by mutableStateOf<Notice?>(null)
         private set
@@ -82,6 +85,8 @@ class QuestController(
         private set
 
     val canGoBack: Boolean get() = user != null && (screen != Screen.HOME || tab != Tab.TRAINING)
+    internal val canRefresh: Boolean
+        get() = user != null && busy == null && (screen == Screen.HOME || screen == Screen.REVIEW && session != null)
 
     fun back() {
         if (busy != null) return
@@ -148,16 +153,22 @@ class QuestController(
         reload()
     }
 
+    internal fun refresh() {
+        if (!canRefresh) return
+        refreshing = true
+        reload()
+    }
+
     internal fun reload() {
         if (screen == Screen.REVIEW) {
             val id = session?.sessionId ?: return
-            run("Загружаем ответы…") { records = api.answers(id) }
+            run("Загружаем ответы…", RELOAD_HINT) { records = api.answers(id) }
             return
         }
         when (tab) {
-            Tab.TRAINING -> run("Загружаем упражнения…") { drills = api.drills() }
+            Tab.TRAINING -> run("Загружаем упражнения…", RELOAD_HINT) { drills = api.drills() }
             Tab.HISTORY -> loadHistory(historyPage)
-            Tab.PROGRESS -> run("Загружаем прогресс…") {
+            Tab.PROGRESS -> run("Загружаем прогресс…", RELOAD_HINT) {
                 val latest = api.profile()
                 if (goal.isBlank() || goal == profile?.dailyGoalXp?.toString()) goal = latest.dailyGoalXp.toString()
                 profile = latest
@@ -167,13 +178,19 @@ class QuestController(
         }
     }
 
-    internal fun loadHistory(page: Int) = run("Загружаем историю…") {
+    internal fun loadHistory(page: Int) = run(
+        "Загружаем историю…",
+        if (page == historyPage) RELOAD_HINT else "Повторите переход на страницу.",
+    ) {
         history = api.history(page)
         historyPage = page
         startUncertain = false
     }
 
-    internal fun loadRanking(next: Period) = run("Загружаем рейтинг…") {
+    internal fun loadRanking(next: Period) = run(
+        "Загружаем рейтинг…",
+        if (next == period) RELOAD_HINT else "Выберите период ещё раз.",
+    ) {
         ranking = api.ranking(next)
         period = next
     }
@@ -293,8 +310,10 @@ class QuestController(
                 resetAccount()
                 notice = Notice("Сеанс входа истёк. Войдите снова. Тренировки доступны в истории.")
             } catch (failure: Exception) {
-                notice = Notice(messageFor(failure, recovery))
+                val hint = if (screen == Screen.REVIEW && records == null) RELOAD_HINT else recovery
+                notice = Notice(messageFor(failure, hint))
             } finally {
+                refreshing = false
                 busy = null
             }
         }

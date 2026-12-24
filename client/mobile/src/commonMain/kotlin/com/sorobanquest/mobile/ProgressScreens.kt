@@ -23,7 +23,6 @@ import kotlin.math.roundToInt
 internal fun HistoryScreen(model: QuestController) {
     val enabled = model.busy == null
     Heading("История", "Вернитесь к незаконченной тренировке или откройте разбор ответов.")
-    OutlinedButton(model::reload, enabled = enabled) { Text("Обновить историю") }
     val history = model.history ?: return
     if (history.items.isEmpty()) Secondary("Тренировок пока нет. Начните первую в разделе «Тренировки».")
     for (item in history.items) {
@@ -54,7 +53,6 @@ internal fun ProgressScreen(model: QuestController) {
     var checked by rememberSaveable { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     Heading("Мой прогресс", model.user?.displayName)
-    OutlinedButton(model::reload, enabled = enabled) { Text("Обновить прогресс") }
     val profile = model.profile ?: return
     Panel(accent = true) {
         Text("Уровень ${profile.level}", style = MaterialTheme.typography.headlineSmall)
@@ -98,7 +96,6 @@ internal fun RankingScreen(model: QuestController) {
                 modifier = Modifier.weight(1f), enabled = enabled && model.period != period) { Text(period.title) }
         }
     }
-    OutlinedButton(model::reload, enabled = enabled) { Text("Обновить рейтинг") }
     val ranking = model.ranking ?: return
     if (ranking.entries.isEmpty()) Secondary("За этот период ещё никто не набрал опыт.")
     for (entry in ranking.entries) RankCard(entry)

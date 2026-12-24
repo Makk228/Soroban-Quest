@@ -1,6 +1,7 @@
 package com.sorobanquest.mobile
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -23,6 +25,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -31,18 +36,27 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -52,6 +66,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 
 private val QuestColors = lightColorScheme(
     primary = Color(0xFF245B50),
@@ -78,42 +93,8 @@ fun QuestApp(model: QuestController) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Column(Modifier.widthIn(max = 600.dp).fillMaxWidth().weight(1f)) {
-                    if (model.user != null) {
-                        Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            if (model.screen == Screen.HOME) {
-                                Wordmark()
-                                TextButton(onClick = model::logout, enabled = model.busy == null) { Text("Выйти") }
-                            } else {
-                                TextButton(onClick = model::back, enabled = model.busy == null) { Text("‹  Назад") }
-                            }
-                        }
-                    }
-                    OperationStatus(model)
                     key(model.user != null, model.screen, model.tab) {
-                        Column(
-                            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
-                            verticalArrangement = Arrangement.spacedBy(14.dp),
-                        ) {
-                            if (model.user == null) {
-                                AuthScreen(model)
-                            } else {
-                                LaunchedEffect(model.user) {
-                                    if (model.drills == null && model.screen == Screen.HOME && model.tab == Tab.TRAINING) {
-                                        model.reload()
-                                    }
-                                }
-                                when (model.screen) {
-                                    Screen.HOME -> HomeScreen(model)
-                                    Screen.SETUP -> SetupScreen(model)
-                                    Screen.PRACTICE -> PracticeScreen(model)
-                                    Screen.REVIEW -> ReviewScreen(model)
-                                }
-                            }
-                        }
+                        QuestPage(model)
                     }
                     if (model.user != null && model.screen == Screen.HOME) TabBar(model)
                 }
@@ -123,8 +104,104 @@ fun QuestApp(model: QuestController) {
 }
 
 @Composable
+private fun ColumnScope.QuestPage(model: QuestController) {
+    val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
+    val focus = LocalFocusManager.current
+    if (model.user != null) {
+        AppHeader(model) {
+            focus.clearFocus()
+            if (model.canGoBack) model.selectTab(Tab.TRAINING)
+            else scope.launch { scroll.animateScrollTo(0) }
+        }
+        LaunchedEffect(model.user) {
+            if (model.drills == null && model.screen == Screen.HOME && model.tab == Tab.TRAINING) model.reload()
+        }
+    }
+    OperationStatus(model)
+    val canRefresh = model.canRefresh
+    PullToRefreshBox(
+        isRefreshing = model.refreshing,
+        onRefresh = model::refresh,
+        enabled = canRefresh,
+        modifier = Modifier.weight(1f).fillMaxWidth().semantics {
+            if (canRefresh) {
+                customActions = listOf(CustomAccessibilityAction("Обновить") {
+                    model.refresh()
+                    true
+                })
+            }
+        },
+    ) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(scroll).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            if (model.user == null) AuthScreen(model)
+            else when (model.screen) {
+                Screen.HOME -> HomeScreen(model)
+                Screen.SETUP -> SetupScreen(model)
+                Screen.PRACTICE -> PracticeScreen(model)
+                Screen.REVIEW -> ReviewScreen(model)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppHeader(model: QuestController, onHome: () -> Unit) {
+    val enabled = model.busy == null
+    Row(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        if (model.screen == Screen.HOME) {
+            Wordmark(Modifier.weight(1f, fill = false).clickable(
+                enabled = enabled, onClickLabel = "На главную", onClick = onHome,
+            ).heightIn(min = 48.dp))
+        } else {
+            TextButton(onClick = model::back, enabled = enabled) { Text("‹  Назад") }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (model.screen == Screen.HOME) {
+                TextButton(onClick = model::logout, enabled = enabled) { Text("Выйти") }
+            }
+            IconButton(
+                onClick = onHome,
+                enabled = enabled,
+                colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+            ) {
+                Icon(HomeIcon, contentDescription = "На главную")
+            }
+        }
+    }
+}
+
+private val HomeIcon = ImageVector.Builder("Home", 24.dp, 24.dp, 24f, 24f).apply {
+    path(
+        stroke = SolidColor(Color.Black),
+        strokeLineWidth = 2f,
+        strokeLineCap = StrokeCap.Round,
+        strokeLineJoin = StrokeJoin.Round,
+    ) {
+        moveTo(2.5f, 10.5f)
+        lineTo(12f, 2.5f)
+        lineTo(21.5f, 10.5f)
+        moveTo(5f, 8.5f)
+        verticalLineTo(21f)
+        horizontalLineTo(10f)
+        verticalLineTo(14f)
+        horizontalLineTo(14f)
+        verticalLineTo(21f)
+        horizontalLineTo(19f)
+        verticalLineTo(8.5f)
+    }
+}.build()
+
+@Composable
 private fun OperationStatus(model: QuestController) {
-    model.busy?.let {
+    model.busy?.takeUnless { model.refreshing }?.let {
         LinearProgressIndicator(Modifier.fillMaxWidth())
         Text(it, Modifier.padding(horizontal = 20.dp, vertical = 8.dp).semantics {
             liveRegion = LiveRegionMode.Polite
@@ -167,8 +244,8 @@ private fun TabBar(model: QuestController) {
 }
 
 @Composable
-private fun Wordmark() {
-    Row(Modifier.padding(start = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
+private fun Wordmark(modifier: Modifier = Modifier) {
+    Row(modifier.padding(start = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Box(Modifier.size(13.dp, 5.dp).background(Color(0xFF9A592B), CircleShape))
