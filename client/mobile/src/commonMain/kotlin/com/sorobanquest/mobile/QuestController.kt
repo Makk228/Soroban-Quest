@@ -16,7 +16,7 @@ import kotlinx.serialization.SerializationException
 import kotlin.time.TimeSource
 
 internal enum class Tab(val title: String) {
-    TRAINING("Тренировки"), HISTORY("История"), PROGRESS("Прогресс"), RANKING("Рейтинг"),
+    TRAINING("Тренировки"), HISTORY("История"), PROGRESS("Прогресс"), RANKING("Рейтинг"), ACCOUNT("Профиль"),
 }
 
 internal enum class Screen { HOME, SETUP, PRACTICE, REVIEW }
@@ -168,11 +168,16 @@ class QuestController(
         when (tab) {
             Tab.TRAINING -> run("Загружаем упражнения…", RELOAD_HINT) { drills = api.drills() }
             Tab.HISTORY -> loadHistory(historyPage)
-            Tab.PROGRESS -> run("Загружаем прогресс…", RELOAD_HINT) {
-                val latest = api.profile()
-                if (goal.isBlank() || goal == profile?.dailyGoalXp?.toString()) goal = latest.dailyGoalXp.toString()
-                profile = latest
-                achievements = api.achievements()
+            Tab.PROGRESS, Tab.ACCOUNT -> {
+                val showProgress = tab == Tab.PROGRESS
+                run(if (showProgress) "Загружаем прогресс…" else "Загружаем профиль…", RELOAD_HINT) {
+                    val latest = api.profile()
+                    if (profile == null || goal == profile?.dailyGoalXp?.toString()) {
+                        goal = latest.dailyGoalXp.toString()
+                    }
+                    profile = latest
+                    if (showProgress) achievements = api.achievements()
+                }
             }
             Tab.RANKING -> loadRanking(period)
         }
@@ -198,7 +203,9 @@ class QuestController(
     internal fun saveGoal() {
         val xp = goal.toIntOrNull()?.takeIf { it in 20..5000 } ?: return
         run("Сохраняем цель…") {
-            profile = api.saveGoal(xp)
+            val saved = api.saveGoal(xp)
+            profile = saved
+            goal = saved.dailyGoalXp.toString()
             notice = Notice("Дневная цель сохранена.", error = false)
         }
     }

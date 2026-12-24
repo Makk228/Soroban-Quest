@@ -1,15 +1,20 @@
 package com.sorobanquest.mobile
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -21,13 +26,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.mohamedrejeb.calf.ui.slider.AdaptiveSlider
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -38,19 +49,57 @@ internal fun HomeScreen(model: QuestController) {
         Tab.HISTORY -> HistoryScreen(model)
         Tab.PROGRESS -> ProgressScreen(model)
         Tab.RANKING -> RankingScreen(model)
+        Tab.ACCOUNT -> AccountScreen(model)
     }
 }
 
 @Composable
 private fun CatalogueScreen(model: QuestController) {
-    Heading("Тренировки", "${model.user?.displayName.orEmpty()}, выберите упражнение для устного счёта.")
+    Heading("Тренировки", "Выберите упражнение для устного счёта.")
     if (model.drills?.isEmpty() == true) Secondary("На сервере пока нет доступных упражнений.")
     model.drills.orEmpty().forEach { drill ->
-        Panel {
-            Text(drill.title, style = MaterialTheme.typography.titleLarge)
-            Secondary(drill.description)
-            Action("Настроить тренировку", model.busy == null) { model.choose(drill) }
+        DrillCard(drill, enabled = model.busy == null) { model.choose(drill) }
+    }
+}
+
+@Composable
+private fun DrillCard(drill: Drill, enabled: Boolean, onClick: () -> Unit) {
+    val hint = when (drill.kind) {
+        "FLASH_ANZAN" -> "Сложите числа на скорость"
+        "ADD_SUB_CHAIN" -> "Складывайте и вычитайте"
+        "MULTIPLICATION" -> "Найдите произведение двух чисел"
+        "DIVISION" -> "Разделите число без остатка"
+        "MIXED" -> "Примеры на четыре действия"
+        else -> drill.description
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .testTag("drill_${drill.kind}")
+            .clickable(enabled = enabled, role = Role.Button, onClickLabel = "Настроить тренировку", onClick = onClick)
+            .padding(horizontal = 15.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        DrillIllustration(drill.kind)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                drill.title,
+                style = MaterialTheme.typography.titleMedium,
+                fontSize = 18.sp,
+                lineHeight = 22.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = (-0.3).sp,
+            )
+            Secondary(hint)
         }
+        Icon(
+            ForwardIcon,
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+        )
     }
 }
 
@@ -66,7 +115,7 @@ internal fun SetupScreen(model: QuestController) {
     Panel {
         Text("Сложность · ${model.difficulty}", style = MaterialTheme.typography.titleMedium)
         if (drill.maxDifficulty > drill.minDifficulty) {
-            Slider(
+            AdaptiveSlider(
                 value = model.difficulty.toFloat(),
                 onValueChange = { model.difficulty = it.roundToInt() },
                 enabled = enabled,
@@ -75,7 +124,7 @@ internal fun SetupScreen(model: QuestController) {
             )
         }
         Field(model.taskCount, { model.taskCount = it }, "Количество заданий", enabled,
-            countError.takeIf { checked }, KeyboardType.Number)
+            countError.takeIf { checked }, KeyboardType.Number, containerColor = MaterialTheme.colorScheme.background)
     }
     if (model.startUncertain) {
         Action("Проверить историю", enabled) { model.selectTab(Tab.HISTORY) }
@@ -87,7 +136,11 @@ internal fun SetupScreen(model: QuestController) {
                 model.start()
             }
         }
-        OutlinedButton(onClick = { model.selectTab(Tab.HISTORY) }, enabled = enabled) { Text("Открыть историю") }
+        TextButton(
+            onClick = { model.selectTab(Tab.HISTORY) },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = enabled,
+        ) { Text("Открыть историю") }
     }
 }
 
@@ -143,18 +196,17 @@ internal fun PracticeScreen(model: QuestController) {
         TextButton(onClick = { confirm = true }, enabled = enabled) { Text("Прервать тренировку") }
     }
     if (confirm) {
-        AlertDialog(
-            onDismissRequest = { confirm = false },
-            title = { Text("Прервать тренировку?") },
-            text = { Text("Ответы останутся в истории. Продолжить эту тренировку будет нельзя.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirm = false
-                    focus.clearFocus()
-                    model.abandon()
-                }) { Text("Прервать") }
+        ConfirmAction(
+            title = "Прервать тренировку?",
+            text = "Ответы останутся в истории. Продолжить эту тренировку будет нельзя.",
+            confirmText = "Прервать",
+            dismissText = "Продолжить",
+            onDismiss = { confirm = false },
+            onConfirm = {
+                confirm = false
+                focus.clearFocus()
+                model.abandon()
             },
-            dismissButton = { TextButton(onClick = { confirm = false }) { Text("Продолжить") } },
         )
     }
 }

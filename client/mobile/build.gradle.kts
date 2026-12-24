@@ -15,9 +15,9 @@ kotlin {
         minSdk = 26
     }
     listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
-        target.binaries.framework {
-            baseName = "SorobanMobile"
-            isStatic = true
+        target.binaries.executable {
+            baseName = "SorobanQuest"
+            entryPoint = "com.sorobanquest.mobile.main"
         }
     }
     sourceSets {
@@ -26,6 +26,7 @@ kotlin {
             implementation("org.jetbrains.compose.foundation:foundation:1.13.0")
             implementation("org.jetbrains.compose.ui:ui:1.13.0")
             implementation("org.jetbrains.compose.material3:material3:1.13.0")
+            implementation("com.mohamedrejeb.calf:calf-ui:0.14.0")
             implementation("io.ktor:ktor-client-core:3.6.3")
             implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
             implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")

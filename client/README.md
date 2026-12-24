@@ -60,8 +60,8 @@ adb install -r androidApp/build/outputs/apk/debug/androidApp-debug.apk
    Выберите полный Xcode как активный Developer Directory через Xcode → Settings →
    Locations. Альтернативно задайте `DEVELOPER_DIR` для команд в терминале.
 2. Откройте `client/iosApp/SorobanQuest.xcodeproj`. Выберите схему `SorobanQuest`,
-   iPhone Simulator и нажмите Run. Xcode вызывает Gradle для сборки
-   `SorobanMobile.framework`.
+   iPhone Simulator и нажмите Run. Xcode вызывает Gradle для сборки исполняемого
+   файла Kotlin/Native и упаковывает его в `SorobanQuest.app`.
 3. Для своего iPhone укажите команду подписи в Signing & Capabilities, выберите
    устройство и запустите Debug. При необходимости подставьте уникальный Bundle ID.
 
@@ -84,8 +84,17 @@ xcrun simctl runtime match set iphoneos26.4 23E244 --sdkBuild 23E252
 ## Устройство клиента
 
 `mobile/src/commonMain` содержит экраны, состояние, проверки полей, модели JSON
-и REST-клиент. Android предоставляет Activity и ViewModel, iOS — SwiftUI-обёртку
-вокруг Compose UIViewController. Сетевой транспорт — Ktor с OkHttp на Android
+и REST-клиент. Android предоставляет Activity и ViewModel. На iOS точка входа
+и делегаты UIKit написаны на Kotlin в [IosMain.kt](mobile/src/iosMain/kotlin/com/sorobanquest/mobile/IosMain.kt).
+Окно приложения содержит `ComposeUIViewController`.
+
+Для навигации, кнопок, диалогов и ползунка используется [Calf](https://mohamedrejeb.github.io/Calf/).
+На iOS панель вкладок и кнопка возврата используют UIKit с системным оформлением
+Liquid Glass на iOS 26. На Android соответствующие компоненты используют Material 3.
+Вкладка «Профиль» показывает данные аккаунта и статистику. Здесь можно перейти
+к дневной цели и истории или выйти из аккаунта после подтверждения.
+
+Сетевой транспорт — Ktor с OkHttp на Android
 и Darwin на iOS. [Документация Ktor](https://ktor.io/docs/client-engines.html).
 
 При нажатии «Проверить ответ» `QuestController` фиксирует номер задания, число и
