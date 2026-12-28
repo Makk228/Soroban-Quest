@@ -1,0 +1,114 @@
+// !$*UTF8*$!
+{
+    archiveVersion = 1;
+    classes = {};
+    objectVersion = 56;
+    objects = {
+        A10000000000000000000003 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = SorobanQuest.app; sourceTree = BUILT_PRODUCTS_DIR; };
+        A10000000000000000000004 = {isa = PBXGroup; children = (A10000000000000000000005, ); sourceTree = "<group>"; };
+        A10000000000000000000005 = {isa = PBXGroup; children = (A10000000000000000000003, ); name = Products; sourceTree = "<group>"; };
+        A10000000000000000000007 = {
+            isa = PBXShellScriptBuildPhase;
+            alwaysOutOfDate = 1;
+            buildActionMask = 2147483647;
+            files = ();
+            name = "Build Kotlin iOS app";
+            outputPaths = ("$(TARGET_BUILD_DIR)/$(EXECUTABLE_PATH)", );
+            runOnlyForDeploymentPostprocessing = 0;
+            shellPath = /bin/sh;
+            shellScript = "set -eu\ncd \"$SRCROOT/..\"\ncase \"$PLATFORM_NAME\" in\n    iphoneos) target=IosArm64; folder=iosArm64 ;;\n    iphonesimulator) target=IosSimulatorArm64; folder=iosSimulatorArm64 ;;\n    *) echo \"Unsupported iOS platform: $PLATFORM_NAME\" >&2; exit 1 ;;\nesac\n./gradlew \":mobile:link${CONFIGURATION}Executable${target}\"\ncp \"mobile/build/bin/$folder/${CONFIGURATION_LOWER}Executable/SorobanQuest.kexe\" \"$TARGET_BUILD_DIR/$EXECUTABLE_PATH\"\n";
+        };
+        A10000000000000000000008 = {
+            isa = PBXNativeTarget;
+            buildConfigurationList = A1000000000000000000000B;
+            buildPhases = (A10000000000000000000007, );
+            buildRules = ();
+            dependencies = ();
+            name = SorobanQuest;
+            productName = SorobanQuest;
+            productReference = A10000000000000000000003;
+            productType = "com.apple.product-type.application";
+        };
+        A10000000000000000000009 = {
+            isa = PBXProject;
+            attributes = {LastUpgradeCheck = 2600; };
+            buildConfigurationList = A1000000000000000000000A;
+            compatibilityVersion = "Xcode 14.0";
+            developmentRegion = ru;
+            hasScannedForEncodings = 0;
+            knownRegions = (ru, Base, );
+            mainGroup = A10000000000000000000004;
+            productRefGroup = A10000000000000000000005;
+            projectDirPath = "";
+            projectRoot = "";
+            targets = (A10000000000000000000008, );
+        };
+        A1000000000000000000000A = {
+            isa = XCConfigurationList;
+            buildConfigurations = (A1000000000000000000000C, A1000000000000000000000D, );
+            defaultConfigurationIsVisible = 0;
+            defaultConfigurationName = Release;
+        };
+        A1000000000000000000000B = {
+            isa = XCConfigurationList;
+            buildConfigurations = (A1000000000000000000000E, A1000000000000000000000F, );
+            defaultConfigurationIsVisible = 0;
+            defaultConfigurationName = Release;
+        };
+        A1000000000000000000000C = {
+            isa = XCBuildConfiguration;
+            buildSettings = { SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 16.0; };
+            name = Debug;
+        };
+        A1000000000000000000000D = {
+            isa = XCBuildConfiguration;
+            buildSettings = { SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 16.0; };
+            name = Release;
+        };
+        A1000000000000000000000E = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                CODE_SIGN_STYLE = Automatic;
+                CONFIGURATION_LOWER = "$(CONFIGURATION:lower)";
+                ENABLE_DEBUG_DYLIB = NO;
+                ALWAYS_SEARCH_USER_PATHS = NO;
+                INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+                CURRENT_PROJECT_VERSION = 1;
+                ENABLE_USER_SCRIPT_SANDBOXING = NO;
+                GENERATE_INFOPLIST_FILE = YES;
+                INFOPLIST_KEY_CADisableMinimumFrameDurationOnPhone = YES;
+                INFOPLIST_FILE = "Info-Debug.plist";
+                INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+                MARKETING_VERSION = 1.0;
+                PRODUCT_BUNDLE_IDENTIFIER = com.sorobanquest.ios;
+                PRODUCT_NAME = "$(TARGET_NAME)";
+                SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+                TARGETED_DEVICE_FAMILY = "1,2";
+            };
+            name = Debug;
+        };
+        A1000000000000000000000F = {
+            isa = XCBuildConfiguration;
+            buildSettings = {
+                CODE_SIGN_STYLE = Automatic;
+                CONFIGURATION_LOWER = "$(CONFIGURATION:lower)";
+                ENABLE_DEBUG_DYLIB = NO;
+                ALWAYS_SEARCH_USER_PATHS = NO;
+                INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+                CURRENT_PROJECT_VERSION = 1;
+                ENABLE_USER_SCRIPT_SANDBOXING = NO;
+                GENERATE_INFOPLIST_FILE = YES;
+                INFOPLIST_KEY_CADisableMinimumFrameDurationOnPhone = YES;
+                INFOPLIST_KEY_CFBundleDisplayName = "Soroban Quest";
+                INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+                MARKETING_VERSION = 1.0;
+                PRODUCT_BUNDLE_IDENTIFIER = com.sorobanquest.ios;
+                PRODUCT_NAME = "$(TARGET_NAME)";
+                SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+                TARGETED_DEVICE_FAMILY = "1,2";
+            };
+            name = Release;
+        };
+    };
+    rootObject = A10000000000000000000009;
+}

@@ -1,0 +1,30 @@
+# Сборка
+build/
+out/
+*.jar
+!**/gradle/wrapper/gradle-wrapper.jar
+.gradle/
+
+# Секреты и локальное окружение
+.env
+*.local
+client/local.properties
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+**/xcuserdata/
+**/DerivedData/
+
+# ОС
+.DS_Store
+Thumbs.db
+
+# Логи
+*.log
+
+# Kotlin compiler local cache
+.kotlin/

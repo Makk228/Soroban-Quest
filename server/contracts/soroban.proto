@@ -1,0 +1,33 @@
+syntax = "proto3";
+package soroban.v1;
+import "google/protobuf/wrappers.proto";
+// BytesValue.value is UTF-8 JSON. Schemas correspond to modules/*/api models.
+// This envelope preserves the existing domain contract while using unary gRPC transport.
+service Identity {
+  rpc Register(google.protobuf.BytesValue) returns (google.protobuf.BytesValue);
+  rpc Login(google.protobuf.BytesValue) returns (google.protobuf.BytesValue);
+  rpc Refresh(google.protobuf.BytesValue) returns (google.protobuf.BytesValue);
+  rpc Logout(google.protobuf.BytesValue) returns (google.protobuf.BytesValue);
+  rpc Verify(google.protobuf.BytesValue) returns (google.protobuf.BytesValue);
+  rpc FindUser(google.protobuf.BytesValue) returns (google.protobuf.BytesValue);
+  rpc FindUsers(google.protobuf.BytesValue) returns (google.protobuf.BytesValue);
+}
+service Training {
+  rpc ListDrills(google.protobuf.BytesValue) returns (google.protobuf.BytesValue);
+  rpc Start(google.protobuf.BytesValue) returns (google.protobuf.BytesValue);
+  rpc Answer(google.protobuf.BytesValue) returns (google.protobuf.BytesValue);
+  rpc Get(google.protobuf.BytesValue) returns (google.protobuf.BytesValue);
+  rpc Answers(google.protobuf.BytesValue) returns (google.protobuf.BytesValue);
+  rpc Abandon(google.protobuf.BytesValue) returns (google.protobuf.BytesValue);
+  rpc History(google.protobuf.BytesValue) returns (google.protobuf.BytesValue);
+}
+service Progression {
+  rpc Profile(google.protobuf.BytesValue) returns (google.protobuf.BytesValue);
+  rpc Achievements(google.protobuf.BytesValue) returns (google.protobuf.BytesValue);
+  rpc Skills(google.protobuf.BytesValue) returns (google.protobuf.BytesValue);
+  rpc Days(google.protobuf.BytesValue) returns (google.protobuf.BytesValue);
+  rpc Goal(google.protobuf.BytesValue) returns (google.protobuf.BytesValue);
+}
+service Leaderboard {
+  rpc Top(google.protobuf.BytesValue) returns (google.protobuf.BytesValue);
+}
